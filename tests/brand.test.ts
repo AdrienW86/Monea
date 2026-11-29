@@ -24,7 +24,8 @@ describe("identité MONÉA", () => {
     expect(s.phone).toBe("+33612345678");
   });
   it("n’invente aucune adresse ou URL publique", () => {
-    expect(validatedWebsite(brand.website)).toBeUndefined();
+    expect(validatedWebsite(brand.website)).toBe("https://institut-monea.fr");
+    expect(brand.demo).toBe(false);
     for (const url of [
       "http://localhost:3210",
       "https://example.com",
@@ -33,12 +34,15 @@ describe("identité MONÉA", () => {
     ])
       expect(validatedWebsite(url)).toBeUndefined();
     expect(
-      pageMetadata(brand, "Contact", "/contact").alternates,
+      pageMetadata({ ...brand, website: "" }, "Contact", "/contact").alternates,
     ).toBeUndefined();
+    expect(pageMetadata(brand, "Contact", "/contact").alternates).toEqual({
+      canonical: "https://institut-monea.fr/contact",
+    });
     const schema = businessSchema(brand);
     expect(schema).not.toHaveProperty("address");
     expect(schema).not.toHaveProperty("geo");
-    expect(schema).not.toHaveProperty("url");
+    expect(businessSchema({ ...brand, website: "" })).not.toHaveProperty("url");
     expect(
       pageMetadata(
         { ...brand, website: "https://domaine-valide.fr/" },
