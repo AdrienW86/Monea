@@ -7,7 +7,7 @@ export const brand = {
     "MONÉA, institut de beauté à Perpignan : beauté du regard, onglerie, soins du visage, bronzage et autres rituels de beauté. Réservation selon les prestations disponibles.",
   slogan: "Prenez du temps pour vous.",
   city: "Perpignan",
-  demo: true,
+  demo: false,
   logo: "/assets/brand/monea-logo-dark.svg",
   logoLight: "/assets/brand/monea-logo-light.svg",
   logoDark: "/assets/brand/monea-logo-dark.svg",
@@ -16,7 +16,7 @@ export const brand = {
   socialImage: "/assets/brand/opengraph.png",
   heroImage: "",
   favicon: "/favicon.ico",
-  website: "",
+  website: "https://institut-monea.fr",
   colors: {
     night: "#171311",
     cream: "#fff8f2",
@@ -68,6 +68,8 @@ export function resolveBrand<T extends Partial<Brand>>(saved: T) {
     registration: saved.registration || brand.registration,
     publisher: saved.publisher || brand.publisher,
     host: saved.host || brand.host,
+    // Domaine officiel (rattaché au projet Vercel) : un champ vide en base ne désindexe plus le site.
+    website: saved.website || brand.website,
   };
 }
 
