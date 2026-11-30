@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { ArrowUpRight, ArrowRight, Gift, Leaf } from "lucide-react";
 import { getSettings, getServices, getCategories } from "@/lib/db/queries";
-import { editorial, serviceVisual } from "@/config/editorial";
+import { serviceVisual } from "@/config/editorial";
+import { getSiteContent } from "@/lib/site-content.server";
+import { Lines } from "@/components/text-lines";
 import { Photo, GiftScene } from "@/components/beauty-art";
 import { Reveal } from "@/components/reveal";
 import { HeroMosaic } from "@/components/hero-mosaic";
@@ -27,6 +29,7 @@ export default async function Home() {
     getServices(),
     getCategories(),
   ]);
+  const c = await getSiteContent(s);
   return (
     <div className="beauty-home spa-home">
       <script
@@ -35,28 +38,26 @@ export default async function Home() {
           __html: JSON.stringify(businessSchema(s)).replace(/</g, "\\u003c"),
         }}
       />
-      <HeroMosaic settings={s} portrait={editorial.portrait} />
+      <HeroMosaic settings={s} content={c} />
       <section
         className="care-section beauty-container"
         aria-labelledby="care-title"
       >
         <Reveal className="beauty-section-heading">
           <div>
-            <p className="eyebrow">LES PARENTHÈSES MONÉA</p>
+            <p className="eyebrow">{c("home.care.eyebrow")}</p>
             <h2 id="care-title">
-              À chaque envie,
+              {c("home.care.title")}
               <br />
-              <span className="handwritten">son moment de douceur.</span>
+              <span className="handwritten">{c("home.care.titleAccent")}</span>
             </h2>
           </div>
           <div className="heading-aside">
             <p>
-              Un regard, un geste, une attention.
-              <br />
-              Explorez les univers de votre beauté.
+              <Lines text={c("home.care.intro")} />
             </p>
             <Link className="under-link" href="/prestations">
-              Tout le catalogue <ArrowUpRight size={17} />
+              {c("home.care.link")} <ArrowUpRight size={17} />
             </Link>
           </div>
         </Reveal>
@@ -104,7 +105,7 @@ export default async function Home() {
         <div className="beauty-experience beauty-container">
           <Reveal className="experience-collage">
             <Photo
-              src="/images/spa/rituel-naturel.webp"
+              src={c("home.experience.image")}
               alt="Composition d’inspiration spa : lumière de bougie, eucalyptus et matières naturelles"
               className="experience-interior"
               sizes="(max-width: 700px) 90vw, 45vw"
@@ -112,33 +113,36 @@ export default async function Home() {
             <div className="spa-material-note">
               <Leaf size={24} strokeWidth={1} />
               <span>
-                De la douceur,
+                {c("home.experience.note")}
                 <br />
-                <em>dans chaque détail.</em>
+                <em>{c("home.experience.noteAccent")}</em>
               </span>
             </div>
           </Reveal>
           <Reveal className="experience-copy" delay={90}>
-            <p className="eyebrow">L’ESPRIT MONÉA</p>
+            <p className="eyebrow">{c("home.experience.eyebrow")}</p>
             <h2 id="experience-title">
-              Le temps ralentit.
+              {c("home.experience.title")}
               <br />
-              <span className="handwritten">Vous vous retrouvez.</span>
+              <span className="handwritten">
+                {c("home.experience.titleAccent")}
+              </span>
             </h2>
-            <p>
-              Fermer les yeux. Ralentir un peu. S’accorder cette attention que
-              l’on garde trop souvent pour plus tard.
-            </p>
-            <p>
-              À {s.city}, la beauté se vit avec douceur, dans les gestes comme
-              dans les détails. Un univers inspiré des matières naturelles et de
-              la lumière, pensé pour vous laisser la place d’être vous.
-            </p>
+            {c("home.experience.paragraph1") && (
+              <p>
+                <Lines text={c("home.experience.paragraph1")} />
+              </p>
+            )}
+            {c("home.experience.paragraph2") && (
+              <p>
+                <Lines text={c("home.experience.paragraph2")} />
+              </p>
+            )}
             <p className="experience-signature handwritten">
-              Avec douceur, Monica
+              {c("home.experience.signature")}
             </p>
             <Link className="under-link" href="/contact">
-              Faisons connaissance <ArrowUpRight size={17} />
+              {c("home.experience.link")} <ArrowUpRight size={17} />
             </Link>
             <BotanicalSprig className="spa-universe-sprig" />
           </Reveal>
@@ -150,27 +154,27 @@ export default async function Home() {
       >
         <Reveal className="beauty-section-heading">
           <div>
-            <p className="eyebrow">LES PETITES ATTENTIONS</p>
+            <p className="eyebrow">{c("home.favorites.eyebrow")}</p>
             <h2 id="favorites-title">
-              L’élégance se cache
+              {c("home.favorites.title")}
               <br />
-              <span className="handwritten">dans les détails.</span>
+              <span className="handwritten">
+                {c("home.favorites.titleAccent")}
+              </span>
             </h2>
           </div>
           <p className="favorites-note">
-            Cils, sourcils, ongles…
-            <br />
-            Commencez par ce qui vous fait envie.
+            <Lines text={c("home.favorites.note")} />
           </p>
         </Reveal>
         <div className="favorites-layout">
           <Reveal className="favorites-photo">
             <Photo
-              src={editorial.regard}
+              src={c("home.favorites.image")}
               alt="Photographie d’illustration d’un regard et de cils recourbés"
               sizes="(max-width: 700px) 90vw, 34vw"
             />
-            <span className="handwritten">Un regard, tout simplement.</span>
+            <span className="handwritten">{c("home.favorites.caption")}</span>
           </Reveal>
           <Reveal className="beauty-service-list" delay={80}>
             {services.slice(0, 5).map((v, i) => (
@@ -204,20 +208,18 @@ export default async function Home() {
         <div className="beauty-gifts beauty-container">
           <Reveal className="gift-copy">
             <p className="eyebrow">
-              <Gift size={15} /> LE PLAISIR D’OFFRIR
+              <Gift size={15} /> {c("home.gifts.eyebrow")}
             </p>
             <h2 id="gifts-title">
-              Un peu de temps.
+              {c("home.gifts.title")}
               <br />
-              <span className="handwritten">Beaucoup d’attention.</span>
+              <span className="handwritten">{c("home.gifts.titleAccent")}</span>
             </h2>
             <p>
-              Offrir une pause, un soin, un moment rien qu’à elle.
-              <br />
-              Les plus beaux cadeaux sont parfois les plus doux.
+              <Lines text={c("home.gifts.text")} />
             </p>
             <Link className="under-link" href="/cartes-cadeaux">
-              Découvrir les cartes cadeaux <ArrowUpRight size={18} />
+              {c("home.gifts.link")} <ArrowUpRight size={18} />
             </Link>
           </Reveal>
           <Reveal className="gift-art" delay={80}>
@@ -231,14 +233,16 @@ export default async function Home() {
         aria-labelledby="invitation-title"
       >
         <Leaf size={28} strokeWidth={1} />
-        <p className="eyebrow">VOTRE PROCHAINE PARENTHÈSE</p>
+        <p className="eyebrow">{c("home.closing.eyebrow")}</p>
         <h2 id="invitation-title">
-          Et si ce moment était <em>pour vous ?</em>
+          {c("home.closing.title")} <em>{c("home.closing.titleAccent")}</em>
         </h2>
         <Link href="/reservation" className="button coral-button">
-          Choisir ma parenthèse beauté <ArrowRight size={18} />
+          {c("home.closing.cta")} <ArrowRight size={18} />
         </Link>
-        <p className="help">Sans compte cliente · Selon les disponibilités</p>
+        {c("home.closing.help") && (
+          <p className="help">{c("home.closing.help")}</p>
+        )}
       </section>
     </div>
   );

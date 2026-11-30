@@ -1,0 +1,23 @@
+{
+  "id": "/admin/",
+  "name": "MONÉA — Gestion de l'institut",
+  "short_name": "MONÉA Admin",
+  "description": "Planning, messages, prestations et contenus du site MONÉA.",
+  "lang": "fr",
+  "start_url": "/admin",
+  "scope": "/admin",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fff9f1",
+  "theme_color": "#454c28",
+  "icons": [
+    { "src": "/admin-app/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/admin-app/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/admin-app/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/admin-app/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Messages", "url": "/admin/messages", "icons": [{ "src": "/admin-app/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Planning", "url": "/admin/planning", "icons": [{ "src": "/admin-app/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

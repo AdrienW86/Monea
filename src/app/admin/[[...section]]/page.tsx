@@ -4,6 +4,7 @@ import { repository } from "@/lib/data/repository";
 import { isLocalProvider } from "@/lib/data/provider";
 import { snapshotQuerySchema } from "@/lib/data/snapshot-query";
 import { ManagementApp } from "@/components/management/app";
+import { pushConfigured, vapidKeys } from "@/lib/push/notify.server";
 
 export default async function Admin({
   params,
@@ -34,6 +35,7 @@ export default async function Admin({
       "horaires",
       "catalogue",
       "categories",
+      "contenus",
       "notifications",
       "messages",
       "parametres",
@@ -41,7 +43,7 @@ export default async function Admin({
   )
     notFound();
   const options = snapshotQuerySchema.parse({
-    section: page,
+    section: page === "contenus" ? "categories" : page,
     page: query.page,
     search: query.search,
     bookingId: page === "rendez-vous" ? query.id : undefined,
@@ -54,6 +56,7 @@ export default async function Admin({
       )}
       section={page}
       initialId={query.id}
+      pushKey={pushConfigured() ? vapidKeys()?.publicKey || null : null}
     />
   );
 }

@@ -6,6 +6,8 @@ import { Photo } from "@/components/beauty-art";
 import { isLocalProvider } from "@/lib/data/provider";
 import { pageMetadata } from "@/lib/brand-seo";
 import { BusinessCards } from "@/components/printed-supports";
+import { getSiteContent } from "@/lib/site-content.server";
+import { Lines } from "@/components/text-lines";
 export async function generateMetadata() {
   return pageMetadata(
     await getSettings(),
@@ -16,13 +18,15 @@ export async function generateMetadata() {
 }
 export default async function Contact() {
   const s = await getSettings();
+  const c = await getSiteContent(s);
   return (
     <section className="section contact-page">
-      <PageIntro
-        eyebrow="FAISONS CONNAISSANCE"
-        title="Un petit mot, une envie ?"
-      >
-        <p>Une question sur une prestation ? Écrivez à MONÉA.</p>
+      <PageIntro eyebrow={c("contact.eyebrow")} title={c("contact.title")}>
+        {c("contact.intro") && (
+          <p>
+            <Lines text={c("contact.intro")} />
+          </p>
+        )}
       </PageIntro>
       <div className="admin-grid">
         <div>
@@ -32,8 +36,8 @@ export default async function Contact() {
         </div>
         <aside className="booking-aside">
           <Photo
-            src="/images/spa/rituel-naturel.webp"
-            alt="Ambiance d’intérieur imaginée, sans représentation du local réel"
+            src={c("contact.image")}
+            alt="Ambiance de l’institut MONÉA"
             className="contact-aside-photo"
             sizes="(max-width: 700px) 90vw, 40vw"
           />
