@@ -25,7 +25,11 @@ import {
   Search,
   X,
   Menu,
+  FileText,
 } from "lucide-react";
+import { Mailbox } from "./mailbox";
+import { SiteContentEditor } from "./site-content-editor";
+import { InstallApp, PushToggle } from "./pwa";
 import { eligible, euro } from "@/lib/catalogue";
 import { categoryLabel, serviceDescription } from "@/lib/service-presentation";
 import { localDate, parisInstant } from "@/lib/booking/time";
@@ -48,6 +52,7 @@ const navigation = [
   ["horaires", "Horaires", Clock3],
   ["catalogue", "Catalogue", Layers],
   ["categories", "Catégories", Layers],
+  ["contenus", "Contenus du site", FileText],
   ["notifications", "Notifications", Bell],
   ["messages", "Messages", Mail],
   ["parametres", "Paramètres", Settings],
@@ -335,16 +340,19 @@ export function ManagementApp({
   initialData,
   section,
   initialId,
+  pushKey = null,
 }: {
   initialData: Snapshot;
   section: string;
   initialId?: string;
+  pushKey?: string | null;
 }) {
   const [data, setData] = useState(initialData);
   const [error, setError] = useState("");
   const remote = initialData.provider === "supabase";
   const [scope, setScope] = useState<Record<string, string>>({
-    section,
+    // « Contenus du site » n'a pas de données de gestion propres.
+    section: section === "contenus" ? "categories" : section,
     page: String(initialData.pagination?.page || 0),
   });
   const snapshotUrl = (values: Record<string, string>) =>
@@ -1102,6 +1110,10 @@ export function ManagementApp({
         )}
       </section>
     );
+  } else if (section === "contenus") {
+    content = <SiteContentEditor />;
+  } else if (section === "messages" && remote) {
+    content = <Mailbox initialId={initialId} />;
   } else if (section === "messages") {
     content = (
       <section className="management-card">
@@ -1471,6 +1483,8 @@ export function ManagementApp({
           ))}
         </nav>
         <div className="sidebar-bottom">
+          <InstallApp />
+          <PushToggle publicKey={pushKey} />
           <Link href="/">↗ Voir le site public</Link>
           <button
             onClick={async () => {
