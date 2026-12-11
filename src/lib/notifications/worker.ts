@@ -1,16 +1,44 @@
 import "server-only";
-import { brand } from "@/config/brand";
+import { after } from "next/server";
 import { isLocalProvider } from "@/lib/data/provider";
 import { db } from "@/lib/db/server";
 import { integrationStatus } from "@/lib/db/queries";
 import { localDate } from "@/lib/booking/time";
-export function escapeHtml(s: string) {
-  return s
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
+import { contactAddress } from "@/lib/mail/config";
+import { isPlainEmail } from "@/lib/mail/inbound";
+import {
+  bookingConfirmationEmail,
+  bookingNotificationEmail,
+  contactAcknowledgementEmail,
+  contactFormEmail,
+  type RenderedEmail,
+} from "@/lib/mail/templates";
+export { escapeHtml } from "@/lib/mail/templates";
+
+function sendTransactional(
+  to: string,
+  mail: RenderedEmail,
+  replyTo: string | undefined,
+  idempotencyKey: string,
+) {
+  return fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+      "Content-Type": "application/json",
+      "Idempotency-Key": idempotencyKey,
+    },
+    body: JSON.stringify({
+      from: process.env.EMAIL_FROM,
+      to: [to],
+      ...(replyTo ? { reply_to: replyTo } : {}),
+      subject: mail.subject.replace(/[\r\n]+/g, " ").slice(0, 200),
+      text: mail.text,
+      html: mail.html,
+      tags: [{ name: "source", value: "notifications" }],
+    }),
+    signal: AbortSignal.timeout(15000),
+  });
 }
 export async function processOutbox() {
   if (isLocalProvider()) return 0;
@@ -34,21 +62,30 @@ export async function processOutbox() {
       continue;
     }
     try {
-      let text = "";
+      let primary: RenderedEmail | null = null;
+      let secondary: RenderedEmail | null = null;
       let to = process.env.ADMIN_EMAIL!;
+      let replyTo: string | undefined;
+      let secondaryTo = "";
+      let secondaryReplyTo: string | undefined;
       let parameters: string[] = [];
       if (job.booking_id) {
         const result = await client
           .from("bookings")
           .select(
-            "id,service_name,status,clients(first_name,email),time_allocations(start_at)",
+            "id,service_name,status,clients(first_name,last_name,email,phone),time_allocations(start_at)",
           )
           .eq("id", job.booking_id)
           .single();
         if (result.error || result.data.status !== "confirmed")
           throw Error("Réservation non confirmée");
         const b = result.data;
-        const c = b.clients as unknown as { first_name: string; email: string };
+        const c = b.clients as unknown as {
+          first_name: string;
+          last_name?: string | null;
+          email: string;
+          phone?: string | null;
+        };
         const t = b.time_allocations as unknown as { start_at: string };
         parameters = [
           b.id.slice(0, 8).toUpperCase(),
@@ -56,16 +93,45 @@ export async function processOutbox() {
           localDate(t.start_at),
           c.first_name,
         ];
-        text = `${brand.name} · Rendez-vous confirmé : ${parameters.join(" · ")} (Europe/Paris).`;
-        if (job.transport === "email") to = c.email;
+        if (job.transport === "email") {
+          const booking = {
+            reference: parameters[0],
+            service: b.service_name,
+            when: parameters[2],
+            firstName: c.first_name,
+            lastName: c.last_name,
+            email: c.email,
+            phone: c.phone,
+          };
+          // Confirmation à la cliente, puis copie à l'institut (sans bloquer).
+          to = c.email;
+          replyTo = contactAddress();
+          primary = bookingConfirmationEmail(booking);
+          secondary = bookingNotificationEmail(booking);
+          secondaryTo = process.env.ADMIN_EMAIL || "";
+          secondaryReplyTo = isPlainEmail(c.email) ? c.email : undefined;
+        }
       } else {
         const { data: c, error } = await client
           .from("contact_messages")
-          .select("first_name,subject")
+          .select("first_name,email,phone,subject,message,created_at")
           .eq("id", job.contact_id)
           .single();
         if (error) throw Error("Message absent");
-        text = `${brand.name} · Nouvelle demande de ${c.first_name} : ${c.subject}. Consultez votre espace privé.`;
+        const form = {
+          firstName: c.first_name,
+          email: c.email,
+          phone: c.phone,
+          subject: c.subject,
+          message: c.message,
+          receivedAt: c.created_at,
+        };
+        // Demande transmise à l'institut, puis accusé de réception au client.
+        primary = contactFormEmail(form);
+        replyTo = isPlainEmail(c.email) ? c.email : undefined;
+        secondary = contactAcknowledgementEmail(form);
+        secondaryTo = c.email;
+        secondaryReplyTo = contactAddress();
       }
       let response: Response;
       if (job.transport === "whatsapp") {
@@ -101,24 +167,8 @@ export async function processOutbox() {
           },
         );
       } else {
-        response = await fetch("https://api.resend.com/emails", {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
-            "Content-Type": "application/json",
-            "Idempotency-Key": job.idempotency_key,
-          },
-          body: JSON.stringify({
-            from: process.env.EMAIL_FROM,
-            to: [to],
-            subject: job.booking_id
-              ? "MONÉA · Votre rendez-vous est confirmé"
-              : "MONÉA · Nouvelle demande de contact",
-            text,
-            html: `<div style="background:#f8f3ed;padding:36px;color:#131c1b;font-family:Arial"><h1 style="font-family:Georgia">Une parenthèse pour vous.</h1><p>${escapeHtml(text)}</p><p>Message transactionnel · aucune communication commerciale.</p></div>`,
-          }),
-          signal: AbortSignal.timeout(15000),
-        });
+        if (!primary) throw Error("Modèle absent");
+        response = await sendTransactional(to, primary, replyTo, job.idempotency_key);
       }
       if (!response.ok) {
         if (response.status === 429 || response.status >= 500) {
@@ -137,6 +187,16 @@ export async function processOutbox() {
         throw Error(`Fournisseur HTTP ${response.status}`);
       }
       const result = await response.json();
+      if (job.transport === "email" && secondary && isPlainEmail(secondaryTo)) {
+        // Envoi complémentaire : un échec est journalisé sans relancer le principal.
+        await sendTransactional(secondaryTo, secondary, secondaryReplyTo, `${job.idempotency_key}-copy`)
+          .then((r) => {
+            if (!r.ok) console.error("[notifications] copie refusée", r.status);
+          })
+          .catch((e) =>
+            console.error("[notifications] copie impossible", e instanceof Error ? e.name : "Error"),
+          );
+      }
       await client
         .from("notification_outbox")
         .update({
@@ -162,4 +222,21 @@ export async function processOutbox() {
     }
   }
   return processed;
+}
+
+/**
+ * Traite la file juste après la réponse HTTP (formulaire, paiement), pour que
+ * les e-mails partent sans attendre la tâche planifiée. Jamais bloquant.
+ */
+export function sendNotificationsLater() {
+  if (isLocalProvider()) return;
+  try {
+    after(() =>
+      processOutbox().catch((e) =>
+        console.error("[notifications] file non traitée", e instanceof Error ? e.message : "Error"),
+      ),
+    );
+  } catch {
+    // Hors contexte de requête : la tâche planifiée prendra le relais.
+  }
 }

@@ -111,3 +111,46 @@ it("un résultat réseau incertain ne renvoie pas automatiquement un doublon", a
     expect.objectContaining({ status: "uncertain" }),
   );
 });
+it("un formulaire envoie la demande à l'institut puis l'accusé de réception", async () => {
+  vi.stubEnv("ENABLE_EXTERNAL_NOTIFICATIONS", "true");
+  vi.stubEnv("RESEND_API_KEY", "fixture");
+  vi.stubEnv("EMAIL_FROM", "MONÉA <notifications@example.invalid>");
+  vi.stubEnv("ADMIN_EMAIL", "admin@example.invalid");
+  mock.rpc.mockResolvedValue({
+    data: [
+      {
+        id: "job",
+        contact_id: "contact",
+        transport: "email",
+        attempts: 1,
+        idempotency_key: "contact-1",
+      },
+    ],
+  });
+  mock.single.mockResolvedValue({
+    data: {
+      first_name: "Léa",
+      email: "lea@example.invalid",
+      phone: null,
+      subject: "Cils",
+      message: "Bonjour",
+      created_at: "2026-12-11T10:00:00Z",
+    },
+    error: null,
+  });
+  vi.mocked(fetch).mockImplementation(
+    async () => new Response(JSON.stringify({ id: "re_1" }), { status: 200 }),
+  );
+  await processOutbox();
+  expect(fetch).toHaveBeenCalledTimes(2);
+  const [first, second] = vi
+    .mocked(fetch)
+    .mock.calls.map((c) => JSON.parse(c[1]!.body as string));
+  expect(first).toMatchObject({ to: ["admin@example.invalid"], reply_to: "lea@example.invalid" });
+  expect(first.html).toContain("Nouvelle demande de contact");
+  expect(second).toMatchObject({ to: ["lea@example.invalid"] });
+  expect(second.subject).toContain("bien reçu votre message");
+  expect(mock.update).toHaveBeenCalledWith(
+    expect.objectContaining({ status: "sent", provider_id: "re_1" }),
+  );
+});

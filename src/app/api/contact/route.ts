@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { sendNotificationsLater } from "@/lib/notifications/worker";
 import { contactSchema } from "@/lib/validation";
 import { sameOrigin, limit, failure, readJson } from "@/lib/security";
 import { db } from "@/lib/db/server";
@@ -30,6 +31,8 @@ export async function POST(req: NextRequest) {
       url: "/admin/messages",
       tag: "contact",
     });
+    // Transmission à l'institut + accusé de réception, sans attendre la tâche planifiée.
+    sendNotificationsLater();
     return NextResponse.json({ saved: true }, { status: 201 });
   } catch (e) {
     return failure(e);

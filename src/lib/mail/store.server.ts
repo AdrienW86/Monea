@@ -22,6 +22,7 @@ import {
   validateOutgoing,
 } from "./attachments";
 import { lookupSentMessageId, sendEmail, sendFailureMessage } from "./send";
+import { conversationEmail } from "./templates";
 
 type Db = SupabaseClient;
 
@@ -262,6 +263,7 @@ async function deliver(
     inReplyTo?: string | null;
     references?: string | null;
     attachments: OutgoingAttachment[];
+    reply?: boolean;
   },
 ) {
   const files = await loadOutgoing(client, input.attachments);
@@ -285,10 +287,12 @@ async function deliver(
     .single();
   if (inserted.error?.code === "23505") return { duplicate: true as const };
   const messageId = (must(inserted) as { id: string }).id;
+  const rendered = conversationEmail({ subject: input.subject, body: input.body, reply: input.reply });
   const result = await sendEmail({
     to: input.to,
     subject: input.subject,
-    text: input.body,
+    text: rendered.text,
+    html: rendered.html,
     inReplyTo: input.inReplyTo,
     references: input.references,
     idempotencyKey: `monea-mail-${input.submissionId}`,
@@ -357,6 +361,7 @@ export async function replyToThread(input: {
     inReplyTo: lastIn?.rfc_message_id ?? null,
     references: refs || null,
     attachments: input.attachments,
+    reply: true,
   });
 }
 

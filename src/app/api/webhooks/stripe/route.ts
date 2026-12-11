@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { sendNotificationsLater } from "@/lib/notifications/worker";
 import Stripe from "stripe";
 import { z } from "zod";
 import {
@@ -111,6 +112,7 @@ export async function POST(req: NextRequest) {
       ...args,
     });
     if (error) throw Error();
+    if (data === "paid") sendNotificationsLater();
     return NextResponse.json({ received: true, result: data });
   } catch {
     return NextResponse.json(
