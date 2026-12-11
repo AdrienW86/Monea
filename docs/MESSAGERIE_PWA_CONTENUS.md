@@ -17,7 +17,7 @@ Trois ajouts à l’espace de gestion (`/admin`), sur le modèle de YMA Racing.
 1. **Migration** : appliquer `supabase/migrations/20261130120000_mailbox_pwa.sql` sur la base de production (purement additive).
 2. **Resend – envoi** : vérifier le domaine `institut-monea.fr` (enregistrements DNS SPF/DKIM fournis par Resend).
 3. **Resend – réception** : activer la réception (adresse `…@….resend.app`), puis créer un webhook `email.received` vers
-   `https://institut-monea.fr/api/webhooks/resend/inbound`.
+   `https://www.institut-monea.fr/api/webhooks/resend/inbound` (avec **www** : le domaine nu redirige en 308 et Resend ne suit pas les redirections).
 4. **Transfert** : dans la boîte `contact@institut-monea.fr`, transférer automatiquement tous les e-mails vers l’adresse de réception Resend.
 5. **Variables Vercel** (Production) :
 
