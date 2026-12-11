@@ -64,7 +64,7 @@ export async function processOutbox() {
     try {
       let primary: RenderedEmail | null = null;
       let secondary: RenderedEmail | null = null;
-      let to = process.env.ADMIN_EMAIL!;
+      let to = process.env.ADMIN_EMAIL?.trim() || "";
       let replyTo: string | undefined;
       let secondaryTo = "";
       let secondaryReplyTo: string | undefined;
@@ -108,7 +108,7 @@ export async function processOutbox() {
           replyTo = contactAddress();
           primary = bookingConfirmationEmail(booking);
           secondary = bookingNotificationEmail(booking);
-          secondaryTo = process.env.ADMIN_EMAIL || "";
+          secondaryTo = process.env.ADMIN_EMAIL?.trim() || "";
           secondaryReplyTo = isPlainEmail(c.email) ? c.email : undefined;
         }
       } else {
@@ -126,12 +126,20 @@ export async function processOutbox() {
           message: c.message,
           receivedAt: c.created_at,
         };
-        // Demande transmise à l'institut, puis accusé de réception au client.
-        primary = contactFormEmail(form);
-        replyTo = isPlainEmail(c.email) ? c.email : undefined;
-        secondary = contactAcknowledgementEmail(form);
-        secondaryTo = c.email;
-        secondaryReplyTo = contactAddress();
+        if (isPlainEmail(to)) {
+          // Demande transmise à l'institut, puis accusé de réception au client.
+          primary = contactFormEmail(form);
+          replyTo = isPlainEmail(c.email) ? c.email : undefined;
+          secondary = contactAcknowledgementEmail(form);
+          secondaryTo = c.email;
+          secondaryReplyTo = contactAddress();
+        } else {
+          // Sans ADMIN_EMAIL, la demande se lit dans Admin → Messages (notification
+          // push) : seul l'accusé de réception part.
+          to = c.email;
+          primary = contactAcknowledgementEmail(form);
+          replyTo = contactAddress();
+        }
       }
       let response: Response;
       if (job.transport === "whatsapp") {

@@ -325,7 +325,7 @@ export type BookingData = {
 export function bookingNotificationEmail(input: BookingData): RenderedEmail {
   const client = oneLine([input.firstName, input.lastName].filter(Boolean).join(" "), 120);
   const subject = `${brand.name} · Nouvelle réservation : ${oneLine(input.service, 80)} le ${oneLine(input.when, 40)}`;
-  const adminUrl = `${mailAssetOrigin()}/admin`;
+  const adminUrl = `${mailAssetOrigin()}/admin/planning`;
   const rows: Array<[string, string | null | undefined]> = [
     ["Prestation", input.service],
     ["Date", input.when],
