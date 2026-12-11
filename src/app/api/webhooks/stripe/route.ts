@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { sendNotificationsLater } from "@/lib/notifications/worker";
+import { notifyAdminLater } from "@/lib/push/notify.server";
 import Stripe from "stripe";
 import { z } from "zod";
 import {
@@ -111,6 +113,15 @@ export async function POST(req: NextRequest) {
       ...args,
     });
     if (error) throw Error();
+    if (data === "paid") {
+      sendNotificationsLater();
+      notifyAdminLater({
+        title: "Nouvelle réservation",
+        body: "Un rendez-vous vient d'être réservé et payé en ligne.",
+        url: "/admin/planning",
+        tag: "booking",
+      });
+    }
     return NextResponse.json({ received: true, result: data });
   } catch {
     return NextResponse.json(

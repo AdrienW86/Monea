@@ -73,11 +73,8 @@ export function integrationStatus() {
       process.env.WHATSAPP_TEMPLATE_LANG &&
       process.env.META_GRAPH_API_VERSION
     ),
-    Email: !!(
-      process.env.RESEND_API_KEY &&
-      process.env.EMAIL_FROM &&
-      process.env.ADMIN_EMAIL
-    ),
+    // ADMIN_EMAIL est facultatif : sans lui, l'institut suit tout depuis l'admin.
+    Email: !!(process.env.RESEND_API_KEY && process.env.EMAIL_FROM),
     "Envois externes autorisés":
       process.env.ENABLE_EXTERNAL_NOTIFICATIONS === "true",
   };
